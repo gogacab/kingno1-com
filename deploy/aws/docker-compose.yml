@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kingno1
+      POSTGRES_USER: kingno1
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kingno1 -d kingno1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile
+      target: api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DATABASE_URL: postgres://kingno1:${POSTGRES_PASSWORD}@db:5432/kingno1
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:?Set SMTP_PORT in .env}
+      SMTP_USER: ${SMTP_USER:?Set SMTP_USER in .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD in .env}
+      MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile
+      target: web
+    restart: unless-stopped
+    environment:
+      TLS_EMAIL: ${TLS_EMAIL:?Set TLS_EMAIL in .env}
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [private]
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  private:

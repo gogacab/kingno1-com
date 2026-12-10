@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: booking
+    description: Public taxi booking operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /booking-config:
+    get:
+      operationId: getBookingConfig
+      tags: [booking]
+      summary: Get supported taxi booking options
+      description: Returns the trip types, vehicle options, and airport pickup defaults used by the booking experience.
+      responses:
+        "200":
+          description: Booking configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingConfig"
+  /booking-enquiries:
+    post:
+      operationId: createBookingEnquiry
+      tags: [booking]
+      summary: Submit a taxi booking enquiry
+      description: Validates and stores a customer booking enquiry for follow-up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingEnquiryInput"
+      responses:
+        "201":
+          description: Booking enquiry received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingEnquiry"
+        "400":
+          description: Invalid booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /route-rate-access:
+    post:
+      operationId: submitRouteRateAccess
+      tags: [booking]
+      summary: Email a route rate request
+      description: Sends the customer's mobile number and selected route details to the taxi booking team before revealing route fares.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteRateAccessInput"
+      responses:
+        "200":
+          description: Route request emailed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteRateAccessResponse"
+        "400":
+          description: Invalid mobile number or route details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The route request could not be emailed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    BookingConfig:
+      type: object
+      properties:
+        airport:
+          type: string
+        tripTypes:
+          type: array
+          items:
+            type: string
+        vehicleTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/VehicleOption"
+      required:
+        - airport
+        - tripTypes
+        - vehicleTypes
+    VehicleOption:
+      type: object
+      properties:
+        name:
+          type: string
+        capacity:
+          type: integer
+        luggage:
+          type: string
+      required:
+        - name
+        - capacity
+        - luggage
+    BookingEnquiryInput:
+      type: object
+      properties:
+        tripType:
+          type: string
+          minLength: 1
+        pickup:
+          type: string
+          minLength: 2
+        destination:
+          type: string
+          minLength: 2
+        travelDate:
+          type: string
+          format: date
+        travelTime:
+          type: string
+          minLength: 1
+        passengers:
+          type: integer
+          minimum: 1
+          maximum: 7
+        vehicle:
+          type: string
+          minLength: 1
+        customerName:
+          type: string
+          minLength: 2
+        mobile:
+          type: string
+          pattern: "^[6-9][0-9]{9}$"
+        whatsappNumber:
+          type: string
+          pattern: "^[6-9][0-9]{9}$"
+        notes:
+          type: string
+      required:
+        - tripType
+        - pickup
+        - destination
+        - travelDate
+        - travelTime
+        - passengers
+        - vehicle
+        - customerName
+        - mobile
+        - whatsappNumber
+    RouteRateAccessInput:
+      type: object
+      properties:
+        mobile:
+          type: string
+          pattern: "^[6-9][0-9]{9}$"
+        routeSlug:
+          type: string
+          minLength: 3
+          maxLength: 180
+          pattern: "^[a-z0-9-]+$"
+        source:
+          type: string
+          minLength: 2
+          maxLength: 120
+        destination:
+          type: string
+          minLength: 2
+          maxLength: 120
+        distanceKm:
+          type: integer
+          minimum: 1
+          maximum: 5000
+        pageUrl:
+          type: string
+          format: uri
+        rates:
+          type: object
+          properties:
+            sedan:
+              type: integer
+              minimum: 1
+            ertiga:
+              type: integer
+              minimum: 1
+            kiaCarens:
+              type: integer
+              minimum: 1
+            innovaCrysta:
+              type: integer
+              minimum: 1
+          required:
+            - sedan
+            - ertiga
+            - kiaCarens
+            - innovaCrysta
+      required:
+        - mobile
+        - routeSlug
+        - source
+        - destination
+        - distanceKm
+        - pageUrl
+        - rates
+    RouteRateAccessResponse:
+      type: object
+      properties:
+        sent:
+          type: boolean
+      required:
+        - sent
+    BookingEnquiry:
+      type: object
+      properties:
+        id:
+          type: integer
+        reference:
+          type: string
+        status:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - reference
+        - status
+        - receivedAt
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+

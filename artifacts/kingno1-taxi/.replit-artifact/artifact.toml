@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "KINGNO1.COM Gujarat Taxi"
+description = "A premium Hirasar Airport taxi booking website for customers booking airport transfers, local rides, outstation journeys, and Gujarat-wide cab service."
+version = "1.0.0"
+id = "artifacts/kingno1-taxi"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21974
+
+[services.development]
+run = "pnpm --filter @workspace/kingno1-taxi run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/kingno1-taxi", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/kingno1-taxi/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21974"
+BASE_PATH = "/"

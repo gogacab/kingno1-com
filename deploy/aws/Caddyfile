@@ -1,0 +1,17 @@
+{
+	email {$TLS_EMAIL}
+}
+
+kingno1.com, www.kingno1.com {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+}

@@ -1,0 +1,11 @@
+.git
+.cache
+.local
+.agents
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+attached_assets
+screenshots
+deploy/aws/.env
+*.log
