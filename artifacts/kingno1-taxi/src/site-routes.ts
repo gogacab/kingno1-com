@@ -37,30 +37,9 @@ export const destinations = [
   ['porbandar', 'Porbandar', 'West-coast transfers with a driver ready'],
 ] as const;
 
-// Legacy redirects and the catch-all page are intentionally not indexable.
-export const sitemapStaticPaths = [
-  publicPagePaths.home,
-  publicPagePaths.airportTaxi,
-  publicPagePaths.airportPickup,
-  publicPagePaths.airportDrop,
-  publicPagePaths.oneWayTaxi,
-  publicPagePaths.roundTripTaxi,
-  publicPagePaths.localTaxi,
-  publicPagePaths.outstationTaxi,
-  publicPagePaths.gujaratRoutes,
-  publicPagePaths.fleet,
-  publicPagePaths.sedanRates,
-  publicPagePaths.ertigaRates,
-  publicPagePaths.kiaCarensRates,
-  publicPagePaths.innovaCrystaRates,
-  publicPagePaths.rates,
-  publicPagePaths.about,
-  publicPagePaths.forDrivers,
-  publicPagePaths.contact,
-  publicPagePaths.faq,
-  publicPagePaths.bookTaxi,
-  publicPagePaths.privacyPolicy,
-  publicPagePaths.termsAndConditions,
+// Every declared public page and destination is indexable. Legacy redirects
+// and the catch-all page are intentionally excluded from the sitemap.
+export const sitemapStaticPaths: string[] = [
+  ...Object.values(publicPagePaths),
   ...destinations.map(([slug]) => `/${slug}`),
-  publicPagePaths.taxiRoutes,
 ];

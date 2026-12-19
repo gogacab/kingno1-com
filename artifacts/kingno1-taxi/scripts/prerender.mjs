@@ -6,6 +6,7 @@ import { createServer } from "vite";
 import { routeRateSlug, uniqueRouteRates } from "../src/route-rates.ts";
 
 const artifactDir = path.resolve(import.meta.dirname, "..");
+const canonicalOrigin = "https://kingno1.com";
 const publicDir = path.join(artifactDir, "dist", "public");
 const sitemapPath = path.join(artifactDir, "public", "sitemap.xml");
 const sitemap = await readFile(sitemapPath, "utf8");
@@ -33,6 +34,7 @@ const pageTitle = (pathname) => {
 };
 const updateMetadata = (html, pathname) => {
   const title = pageTitle(pathname);
+  const canonicalUrl = `${canonicalOrigin}${pathname}`;
   const route = getRouteForPath(pathname);
   const description = route
     ? `Plan the ${route.kilometres} km ${displayPlace(route.source)} to ${displayPlace(route.destination)} taxi route. Review vehicle options and send a pre-booked enquiry to KINGNO1.COM.`
@@ -44,12 +46,23 @@ const updateMetadata = (html, pathname) => {
     .replace(/(<meta name="description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
     .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${escapeHtml(title)}$2`)
     .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
+    .replace(
+      /<meta property="og:url" content="[^"]*"\s*\/?>/,
+      `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+    )
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${escapeHtml(title)}$2`)
-    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`);
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
+    .replace(
+      /<link rel="canonical" href="[^"]*"\s*\/?>/,
+      `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    );
 };
 
 if (paths.length === 0) {
   throw new Error("Cannot prerender pages because the sitemap contains no URLs.");
+}
+if (new Set(paths).size !== paths.length) {
+  throw new Error("Cannot prerender pages because the sitemap contains duplicate paths.");
 }
 
 if (!process.env.PORT) process.env.PORT = "21974";
@@ -81,6 +94,14 @@ try {
       template.replace(rootPattern, `<div id="root">${html}</div>`),
       routePath,
     );
+    const canonicalUrl = `${canonicalOrigin}${routePath}`;
+    if (
+      !/<meta name="robots" content="index,\s*follow"\s*\/?>/.test(pageHtml) ||
+      !pageHtml.includes(`<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`) ||
+      !pageHtml.includes(`<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`)
+    ) {
+      throw new Error(`Page is missing indexability or canonical metadata: ${routePath}`);
+    }
     const outputPath = path.join(
       publicDir,
       routePath.replace(/^\/+|\/+$/g, ""),
