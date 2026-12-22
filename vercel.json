@@ -1,8 +1,8 @@
 {
-  "buildCommand": "PORT=21974 BASE_PATH=/ pnpm --filter @workspace/kingno1-taxi run build",
+  "buildCommand": "pnpm --filter @workspace/api-server run build && PORT=21974 BASE_PATH=/ pnpm --filter @workspace/kingno1-taxi run build",
   "outputDirectory": "artifacts/kingno1-taxi/dist/public",
   "functions": {
-    "api/[...path].ts": {
+    "api/[...path].mjs": {
       "includeFiles": "artifacts/kingno1-taxi/public/kingno1-logo.png"
     }
   }
