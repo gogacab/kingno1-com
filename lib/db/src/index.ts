@@ -10,7 +10,19 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ...(process.env.VERCEL
+    ? {
+        // Each Vercel function instance has its own pool. Keep the per-instance
+        // limit low so concurrent serverless instances do not exhaust Postgres.
+        max: 1,
+        idleTimeoutMillis: 5_000,
+        connectionTimeoutMillis: 5_000,
+        allowExitOnIdle: true,
+      }
+    : {}),
+});
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";
