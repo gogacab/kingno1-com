@@ -113,7 +113,129 @@ export const SubmitRouteRateAccessBody = zod.object({
 })
 
 export const SubmitRouteRateAccessResponse = zod.object({
-  "sent": zod.boolean()
+  "sent": zod.boolean(),
+  "kilometres": zod.number().int(),
+  "rates": zod.object({
+  "sedan": zod.number().int(),
+  "ertiga": zod.number().int(),
+  "kiaCarens": zod.number().int(),
+  "innovaCrysta": zod.number().int()
+})
+})
+
+
+/**
+ * Returns route distance updates without exposing fare values.
+ * @summary Get public route distance updates
+ */
+export const ListRouteDistanceOverridesResponseItem = zod.object({
+  "routeSlug": zod.string(),
+  "kilometres": zod.number().int()
+})
+export const ListRouteDistanceOverridesResponse = zod.array(ListRouteDistanceOverridesResponseItem)
+
+
+/**
+ * @summary Check the current admin session
+ */
+export const GetAdminSessionResponse = zod.object({
+  "email": zod.string().email(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Sign in to route administration
+ */
+export const adminLoginBodyEmailMax = 254;
+
+export const adminLoginBodyPasswordMin = 16;
+export const adminLoginBodyPasswordMax = 256;
+
+
+
+export const AdminLoginBody = zod.object({
+  "email": zod.string().email().max(adminLoginBodyEmailMax),
+  "password": zod.string().min(adminLoginBodyPasswordMin).max(adminLoginBodyPasswordMax)
+})
+
+export const AdminLoginResponse = zod.object({
+  "email": zod.string().email(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Sign out of route administration
+ */
+export const AdminLogoutResponse = zod.object({
+  "loggedOut": zod.boolean()
+})
+
+
+/**
+ * @summary List current route distances and fares
+ */
+export const ListAdminRouteRateOverridesResponseItem = zod.object({
+  "routeSlug": zod.string(),
+  "kilometres": zod.number().int(),
+  "rates": zod.object({
+  "sedan": zod.number().int(),
+  "ertiga": zod.number().int(),
+  "kiaCarens": zod.number().int(),
+  "innovaCrysta": zod.number().int()
+}),
+  "updatedAt": zod.coerce.date()
+})
+export const ListAdminRouteRateOverridesResponse = zod.array(ListAdminRouteRateOverridesResponseItem)
+
+
+/**
+ * @summary Save distance and fares for a route
+ */
+export const updateAdminRouteRateOverridePathRouteSlugMin = 3;
+export const updateAdminRouteRateOverridePathRouteSlugMax = 180;
+
+
+export const updateAdminRouteRateOverridePathRouteSlugRegExp = new RegExp('^[a-z0-9-]+$');
+
+
+export const UpdateAdminRouteRateOverrideParams = zod.object({
+  "routeSlug": zod.coerce.string().min(updateAdminRouteRateOverridePathRouteSlugMin).max(updateAdminRouteRateOverridePathRouteSlugMax).regex(updateAdminRouteRateOverridePathRouteSlugRegExp)
+})
+
+export const updateAdminRouteRateOverrideBodyKilometresMax = 5000;
+
+export const updateAdminRouteRateOverrideBodyRatesSedanMax = 1000000;
+
+export const updateAdminRouteRateOverrideBodyRatesErtigaMax = 1000000;
+
+export const updateAdminRouteRateOverrideBodyRatesKiaCarensMax = 1000000;
+
+export const updateAdminRouteRateOverrideBodyRatesInnovaCrystaMax = 1000000;
+
+
+
+export const UpdateAdminRouteRateOverrideBody = zod.object({
+  "kilometres": zod.number().int().min(1).max(updateAdminRouteRateOverrideBodyKilometresMax),
+  "rates": zod.object({
+  "sedan": zod.number().int().min(1).max(updateAdminRouteRateOverrideBodyRatesSedanMax),
+  "ertiga": zod.number().int().min(1).max(updateAdminRouteRateOverrideBodyRatesErtigaMax),
+  "kiaCarens": zod.number().int().min(1).max(updateAdminRouteRateOverrideBodyRatesKiaCarensMax),
+  "innovaCrysta": zod.number().int().min(1).max(updateAdminRouteRateOverrideBodyRatesInnovaCrystaMax)
+})
+})
+
+export const UpdateAdminRouteRateOverrideResponse = zod.object({
+  "routeSlug": zod.string(),
+  "kilometres": zod.number().int(),
+  "rates": zod.object({
+  "sedan": zod.number().int(),
+  "ertiga": zod.number().int(),
+  "kiaCarens": zod.number().int(),
+  "innovaCrysta": zod.number().int()
+}),
+  "updatedAt": zod.coerce.date()
 })
 
 

@@ -20,13 +20,19 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminLoginInput,
+  AdminLogoutResult,
+  AdminSession,
   BookingConfig,
   BookingEnquiry,
   BookingEnquiryInput,
   ErrorResponse,
   HealthStatus,
+  RouteDistanceOverride,
   RouteRateAccessInput,
-  RouteRateAccessResponse
+  RouteRateAccessResponse,
+  RouteRateOverride,
+  RouteRateOverrideInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -388,5 +394,488 @@ export const useSubmitRouteRateAccess = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getSubmitRouteRateAccessMutationOptions(options));
+    }
+
+export const getListRouteDistanceOverridesUrl = () => {
+
+
+
+
+  return `/api/route-distance-overrides`
+}
+
+/**
+ * Returns route distance updates without exposing fare values.
+ * @summary Get public route distance updates
+ */
+export const listRouteDistanceOverrides = async ( options?: Parameters<typeof customFetch>[1]): Promise<RouteDistanceOverride[]> => {
+
+  return customFetch<RouteDistanceOverride[]>(getListRouteDistanceOverridesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRouteDistanceOverridesQueryKey = () => {
+    return [
+    `/api/route-distance-overrides`
+    ] as const;
+    }
+
+
+export const getListRouteDistanceOverridesQueryOptions = <TData = Awaited<ReturnType<typeof listRouteDistanceOverrides>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRouteDistanceOverrides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRouteDistanceOverridesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRouteDistanceOverrides>>> = ({ signal }) => listRouteDistanceOverrides({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRouteDistanceOverrides>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRouteDistanceOverridesQueryResult = NonNullable<Awaited<ReturnType<typeof listRouteDistanceOverrides>>>
+export type ListRouteDistanceOverridesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get public route distance updates
+ */
+
+export function useListRouteDistanceOverrides<TData = Awaited<ReturnType<typeof listRouteDistanceOverrides>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRouteDistanceOverrides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRouteDistanceOverridesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin/session`
+}
+
+/**
+ * @summary Check the current admin session
+ */
+export const getAdminSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminSession> => {
+
+  return customFetch<AdminSession>(getGetAdminSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSessionQueryKey = () => {
+    return [
+    `/api/admin/session`
+    ] as const;
+    }
+
+
+export const getGetAdminSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSession>>> = ({ signal }) => getAdminSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>
+export type GetAdminSessionQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Check the current admin session
+ */
+
+export function useGetAdminSession<TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminLoginUrl = () => {
+
+
+
+
+  return `/api/admin/login`
+}
+
+/**
+ * @summary Sign in to route administration
+ */
+export const adminLogin = async (adminLoginInput: AdminLoginInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSession> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSession>(getAdminLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminLoginInput)
+  }
+);}
+
+
+
+
+
+export const getAdminLoginMutationKey = () => ['adminLogin'] as const;
+
+export const getAdminLoginMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminLogin>>, TError,AdminLoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminLogin>>, TError,AdminLoginMutationVariables, TContext> => {
+
+const mutationKey = getAdminLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminLogin>>, AdminLoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminLogin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminLoginMutationResult = NonNullable<Awaited<ReturnType<typeof adminLogin>>>
+    export type AdminLoginMutationBody = BodyType<AdminLoginInput>
+    export type AdminLoginMutationError = ErrorType<ErrorResponse>
+    export type AdminLoginMutationVariables = {data: BodyType<AdminLoginInput>}
+
+    /**
+ * @summary Sign in to route administration
+ */
+export const useAdminLogin = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminLogin>>, TError,AdminLoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminLogin>>,
+        TError,
+        AdminLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdminLoginMutationOptions(options));
+    }
+
+export const getAdminLogoutUrl = () => {
+
+
+
+
+  return `/api/admin/logout`
+}
+
+/**
+ * @summary Sign out of route administration
+ */
+export const adminLogout = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminLogoutResult> => {
+
+  return customFetch<AdminLogoutResult>(getAdminLogoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminLogoutMutationKey = () => ['adminLogout'] as const;
+
+export const getAdminLogoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminLogout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminLogout>>, TError,void, TContext> => {
+
+const mutationKey = getAdminLogoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminLogout>>, void> = () => {
+
+
+          return  adminLogout(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof adminLogout>>>
+
+    export type AdminLogoutMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Sign out of route administration
+ */
+export const useAdminLogout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminLogout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminLogout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAdminLogoutMutationOptions(options));
+    }
+
+export const getListAdminRouteRateOverridesUrl = () => {
+
+
+
+
+  return `/api/admin/route-rate-overrides`
+}
+
+/**
+ * @summary List current route distances and fares
+ */
+export const listAdminRouteRateOverrides = async ( options?: Parameters<typeof customFetch>[1]): Promise<RouteRateOverride[]> => {
+
+  return customFetch<RouteRateOverride[]>(getListAdminRouteRateOverridesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRouteRateOverridesQueryKey = () => {
+    return [
+    `/api/admin/route-rate-overrides`
+    ] as const;
+    }
+
+
+export const getListAdminRouteRateOverridesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRouteRateOverrides>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminRouteRateOverrides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRouteRateOverridesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRouteRateOverrides>>> = ({ signal }) => listAdminRouteRateOverrides({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRouteRateOverrides>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminRouteRateOverridesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRouteRateOverrides>>>
+export type ListAdminRouteRateOverridesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List current route distances and fares
+ */
+
+export function useListAdminRouteRateOverrides<TData = Awaited<ReturnType<typeof listAdminRouteRateOverrides>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminRouteRateOverrides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminRouteRateOverridesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminRouteRateOverrideUrl = (routeSlug: string,) => {
+
+
+
+
+  return `/api/admin/route-rate-overrides/${routeSlug}`
+}
+
+/**
+ * @summary Save distance and fares for a route
+ */
+export const updateAdminRouteRateOverride = async (routeSlug: string,
+    routeRateOverrideInput: RouteRateOverrideInput, options?: Parameters<typeof customFetch>[1]): Promise<RouteRateOverride> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RouteRateOverride>(getUpdateAdminRouteRateOverrideUrl(routeSlug),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(routeRateOverrideInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminRouteRateOverrideMutationKey = () => ['updateAdminRouteRateOverride'] as const;
+
+export const getUpdateAdminRouteRateOverrideMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRouteRateOverride>>, TError,UpdateAdminRouteRateOverrideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminRouteRateOverride>>, TError,UpdateAdminRouteRateOverrideMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminRouteRateOverrideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminRouteRateOverride>>, UpdateAdminRouteRateOverrideMutationVariables> = (props) => {
+          const {routeSlug,data} = props ?? {};
+
+          return  updateAdminRouteRateOverride(routeSlug,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminRouteRateOverrideMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminRouteRateOverride>>>
+    export type UpdateAdminRouteRateOverrideMutationBody = BodyType<RouteRateOverrideInput>
+    export type UpdateAdminRouteRateOverrideMutationError = ErrorType<ErrorResponse>
+    export type UpdateAdminRouteRateOverrideMutationVariables = {routeSlug: string;data: BodyType<RouteRateOverrideInput>}
+
+    /**
+ * @summary Save distance and fares for a route
+ */
+export const useUpdateAdminRouteRateOverride = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRouteRateOverride>>, TError,UpdateAdminRouteRateOverrideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminRouteRateOverride>>,
+        TError,
+        UpdateAdminRouteRateOverrideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminRouteRateOverrideMutationOptions(options));
     }
 

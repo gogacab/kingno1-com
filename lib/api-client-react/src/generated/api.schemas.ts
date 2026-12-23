@@ -86,8 +86,87 @@ export interface RouteRateAccessInput {
   rates: RouteRateAccessInputRates;
 }
 
+export type RouteRateAccessResponseRates = {
+  sedan: number;
+  ertiga: number;
+  kiaCarens: number;
+  innovaCrysta: number;
+};
+
 export interface RouteRateAccessResponse {
   sent: boolean;
+  kilometres: number;
+  rates: RouteRateAccessResponseRates;
+}
+
+export interface AdminLoginInput {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 16
+     * @maxLength 256
+     */
+  password: string;
+}
+
+export interface AdminSession {
+  email: string;
+  expiresAt: string;
+}
+
+export interface AdminLogoutResult {
+  loggedOut: boolean;
+}
+
+export interface RouteDistanceOverride {
+  routeSlug: string;
+  kilometres: number;
+}
+
+export type RouteRateOverrideInputRates = {
+  /**
+     * @minimum 1
+     * @maximum 1000000
+     */
+  sedan: number;
+  /**
+     * @minimum 1
+     * @maximum 1000000
+     */
+  ertiga: number;
+  /**
+     * @minimum 1
+     * @maximum 1000000
+     */
+  kiaCarens: number;
+  /**
+     * @minimum 1
+     * @maximum 1000000
+     */
+  innovaCrysta: number;
+};
+
+export interface RouteRateOverrideInput {
+  /**
+     * @minimum 1
+     * @maximum 5000
+     */
+  kilometres: number;
+  rates: RouteRateOverrideInputRates;
+}
+
+export type RouteRateOverrideRates = {
+  sedan: number;
+  ertiga: number;
+  kiaCarens: number;
+  innovaCrysta: number;
+};
+
+export interface RouteRateOverride {
+  routeSlug: string;
+  kilometres: number;
+  rates: RouteRateOverrideRates;
+  updatedAt: string;
 }
 
 export interface BookingEnquiry {

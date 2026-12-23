@@ -5,7 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RouteRateAccessResponseRates } from './routeRateAccessResponseRates';
 
 export interface RouteRateAccessResponse {
   sent: boolean;
+  kilometres: number;
+  rates: RouteRateAccessResponseRates;
 }

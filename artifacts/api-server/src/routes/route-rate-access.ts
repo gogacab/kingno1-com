@@ -3,6 +3,8 @@ import {
   SubmitRouteRateAccessBody,
   SubmitRouteRateAccessResponse,
 } from "@workspace/api-zod";
+import { eq } from "drizzle-orm";
+import { db, routeRateOverridesTable } from "@workspace/db";
 import { sendRouteRateAccessEmail } from "../lib/route-rate-access-email";
 
 const router: IRouter = Router();
@@ -18,13 +20,47 @@ router.post("/route-rate-access", async (req, res): Promise<void> => {
     return;
   }
 
+  let override: typeof routeRateOverridesTable.$inferSelect | undefined;
   try {
-    const messageId = await sendRouteRateAccessEmail(parsed.data);
+    [override] = await db
+      .select()
+      .from(routeRateOverridesTable)
+      .where(eq(routeRateOverridesTable.routeSlug, parsed.data.routeSlug))
+      .limit(1);
+  } catch {
+    req.log.error(
+      { routeSlug: parsed.data.routeSlug },
+      "Saved route values could not be loaded for an enquiry",
+    );
+    res.status(503).json({
+      error: "Route pricing is temporarily unavailable. Please try again.",
+    });
+    return;
+  }
+  const distanceKm = override?.kilometres ?? parsed.data.distanceKm;
+  const rates = override
+    ? {
+        sedan: override.sedan,
+        ertiga: override.ertiga,
+        kiaCarens: override.kiaCarens,
+        innovaCrysta: override.innovaCrysta,
+      }
+    : parsed.data.rates;
+  const emailInput = { ...parsed.data, distanceKm, rates };
+
+  try {
+    const messageId = await sendRouteRateAccessEmail(emailInput);
     req.log.info(
       { routeSlug: parsed.data.routeSlug, messageId },
       "Route rate access email sent",
     );
-    res.json(SubmitRouteRateAccessResponse.parse({ sent: true }));
+    res.json(
+      SubmitRouteRateAccessResponse.parse({
+        sent: true,
+        kilometres: distanceKm,
+        rates,
+      }),
+    );
   } catch (error) {
     req.log.error(
       {

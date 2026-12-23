@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: booking
     description: Public taxi booking operations
+  - name: admin
+    description: Private route and fare management
 paths:
   /healthz:
     get:
@@ -91,6 +93,170 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "502":
           description: The route request could not be emailed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Saved route pricing is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /route-distance-overrides:
+    get:
+      operationId: listRouteDistanceOverrides
+      tags: [booking]
+      summary: Get public route distance updates
+      description: Returns route distance updates without exposing fare values.
+      responses:
+        "200":
+          description: Public route distance updates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteDistanceOverride"
+        "503":
+          description: Saved route distances are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      tags: [admin]
+      summary: Check the current admin session
+      responses:
+        "200":
+          description: Authenticated administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: No valid admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Admin sign-in is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Sign in to route administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Admin session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Invalid admin credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Admin sign-in is not configured or route values are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [admin]
+      summary: Sign out of route administration
+      responses:
+        "200":
+          description: Admin session cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLogoutResult"
+  /admin/route-rate-overrides:
+    get:
+      operationId: listAdminRouteRateOverrides
+      tags: [admin]
+      summary: List current route distances and fares
+      responses:
+        "200":
+          description: Route values for the admin dashboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteRateOverride"
+        "401":
+          description: Admin sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Admin sign-in is not configured or route values are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/route-rate-overrides/{routeSlug}:
+    put:
+      operationId: updateAdminRouteRateOverride
+      tags: [admin]
+      summary: Save distance and fares for a route
+      parameters:
+        - name: routeSlug
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 180
+            pattern: "^[a-z0-9-]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteRateOverrideInput"
+      responses:
+        "200":
+          description: Route fare override saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteRateOverride"
+        "400":
+          description: Invalid route or fare values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Admin sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Admin sign-in is not configured
           content:
             application/json:
               schema:
@@ -240,8 +406,136 @@ components:
       properties:
         sent:
           type: boolean
+        kilometres:
+          type: integer
+        rates:
+          type: object
+          properties:
+            sedan:
+              type: integer
+            ertiga:
+              type: integer
+            kiaCarens:
+              type: integer
+            innovaCrysta:
+              type: integer
+          required:
+            - sedan
+            - ertiga
+            - kiaCarens
+            - innovaCrysta
       required:
         - sent
+        - kilometres
+        - rates
+    AdminLoginInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 16
+          maxLength: 256
+      required:
+        - email
+        - password
+    AdminSession:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - email
+        - expiresAt
+    AdminLogoutResult:
+      type: object
+      properties:
+        loggedOut:
+          type: boolean
+      required:
+        - loggedOut
+    RouteDistanceOverride:
+      type: object
+      properties:
+        routeSlug:
+          type: string
+        kilometres:
+          type: integer
+      required:
+        - routeSlug
+        - kilometres
+    RouteRateOverrideInput:
+      type: object
+      properties:
+        kilometres:
+          type: integer
+          minimum: 1
+          maximum: 5000
+        rates:
+          type: object
+          properties:
+            sedan:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            ertiga:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            kiaCarens:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            innovaCrysta:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+          required:
+            - sedan
+            - ertiga
+            - kiaCarens
+            - innovaCrysta
+      required:
+        - kilometres
+        - rates
+    RouteRateOverride:
+      type: object
+      properties:
+        routeSlug:
+          type: string
+        kilometres:
+          type: integer
+        rates:
+          type: object
+          properties:
+            sedan:
+              type: integer
+            ertiga:
+              type: integer
+            kiaCarens:
+              type: integer
+            innovaCrysta:
+              type: integer
+          required:
+            - sedan
+            - ertiga
+            - kiaCarens
+            - innovaCrysta
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - routeSlug
+        - kilometres
+        - rates
+        - updatedAt
     BookingEnquiry:
       type: object
       properties:

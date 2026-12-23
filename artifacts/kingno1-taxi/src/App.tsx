@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -20,8 +20,10 @@ import {
 } from 'lucide-react';
 import {
   getGetBookingConfigQueryKey,
+  getListRouteDistanceOverridesQueryKey,
   useCreateBookingEnquiry,
   useGetBookingConfig,
+  useListRouteDistanceOverrides,
   useSubmitRouteRateAccess,
 } from '@workspace/api-client-react';
 import type {
@@ -30,27 +32,74 @@ import type {
 } from '@workspace/api-client-react';
 import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import NotFound from '@/pages/not-found';
-import { findRouteRateByEndpoints, legacyRouteRateSlug, routeRates, routeRateSlug, uniqueRouteRates } from './route-rates';
+import AdminDashboard from '@/pages/admin-dashboard';
+import { findRouteRateByEndpoints, legacyRouteRateSlug, routeRates, routeRateSlug, uniqueRouteRates, type RouteRate } from './route-rates';
 import { RouteEditorialGuide } from './RouteEditorialGuide';
 import { RouteMap } from './RouteMap';
 import { destinations, publicPagePaths } from './site-routes';
 
 const queryClient = new QueryClient();
 
+type UnlockedRouteRates = {
+  routeSlug: string;
+  kilometres: number;
+  rates: RouteRate['rates'];
+};
+
 const RouteRateAccessContext = createContext<{
   routeSlug: string | null;
-  grantAccess: (routeSlug: string) => void;
+  unlockedRoute: UnlockedRouteRates | null;
+  routes: RouteRate[];
+  distanceError: boolean;
+  grantAccess: (routeSlug: string, details: { kilometres: number; rates: { sedan: number; ertiga: number; kiaCarens: number; innovaCrysta: number } }) => void;
 }>({
   routeSlug: null,
+  unlockedRoute: null,
+  routes: uniqueRouteRates,
+  distanceError: false,
   grantAccess: () => undefined,
 });
 
 function RouteRateAccessProvider({ children }: { children: ReactNode }) {
   const [unlockedRouteSlug, setUnlockedRouteSlug] = useState<string | null>(null);
-  const grantAccess = (routeSlug: string) => setUnlockedRouteSlug(routeSlug);
+  const [unlockedRoute, setUnlockedRoute] = useState<UnlockedRouteRates | null>(null);
+  const distanceQuery = useListRouteDistanceOverrides({
+    query: {
+      queryKey: getListRouteDistanceOverridesQueryKey(),
+      retry: false,
+      staleTime: 5 * 60 * 1000,
+    },
+  });
+  const distanceBySlug = useMemo(
+    () => new Map((distanceQuery.data ?? []).map((override) => [override.routeSlug, override.kilometres])),
+    [distanceQuery.data],
+  );
+  const routes = useMemo(
+    () => uniqueRouteRates.map((route) => ({
+      ...route,
+      kilometres: distanceBySlug.get(routeRateSlug(route)) ?? route.kilometres,
+    })),
+    [distanceBySlug],
+  );
+  const grantAccess = (
+    routeSlug: string,
+    details: { kilometres: number; rates: { sedan: number; ertiga: number; kiaCarens: number; innovaCrysta: number } },
+  ) => {
+    setUnlockedRouteSlug(routeSlug);
+    setUnlockedRoute({
+      routeSlug,
+      kilometres: details.kilometres,
+      rates: {
+        Sedan: details.rates.sedan,
+        Ertiga: details.rates.ertiga,
+        'Kia Carens': details.rates.kiaCarens,
+        'Innova Crysta': details.rates.innovaCrysta,
+      },
+    });
+  };
 
   return (
-    <RouteRateAccessContext.Provider value={{ routeSlug: unlockedRouteSlug, grantAccess }}>
+    <RouteRateAccessContext.Provider value={{ routeSlug: unlockedRouteSlug, unlockedRoute, routes, distanceError: distanceQuery.isError, grantAccess }}>
       {children}
     </RouteRateAccessContext.Provider>
   );
@@ -635,11 +684,12 @@ function Footer() {
 
 function FooterRouteDirectory() {
   const [location] = useLocation();
+  const { routes } = useContext(RouteRateAccessContext);
   const currentPath = location.split('?')[0].replace(/\/+$/, '') || '/';
-  const currentRoute = uniqueRouteRates.find((route) => `/${routeRateSlug(route)}` === currentPath);
+  const currentRoute = routes.find((route) => `/${routeRateSlug(route)}` === currentPath);
   const source = currentRoute?.source ?? 'Hirasar Airport';
-  const topRoutes = uniqueRouteRates.filter((route) => route.source === source).slice(0, 25);
-  const airportRoutes = uniqueRouteRates.filter((route) => /airport/i.test(route.source) && route.source === source).slice(0, 15);
+  const topRoutes = routes.filter((route) => route.source === source).slice(0, 25);
+  const airportRoutes = routes.filter((route) => /airport/i.test(route.source) && route.source === source).slice(0, 15);
   const services = [
     ['Taxi service', '/airport-taxi'], ['Local taxi', '/local-taxi'], ['Outstation taxi', '/outstation-taxi'],
     ['One way taxi', '/one-way-taxi'], ['Round trip taxi', '/round-trip-taxi'], ['Airport pickup', '/airport-pickup'],
@@ -849,24 +899,25 @@ function LegalPage({ title, eyebrow, copy }: { title: string; eyebrow: string; c
 }
 
 function GujaratRoutes() {
+  const { routes } = useContext(RouteRateAccessContext);
   return (
     <>
       <PageHero
         eyebrow="A state to cross"
         title={<>The route is<br /><em>the reason.</em></>}
-        copy={`From the first city connection to a full-day road journey, explore ${uniqueRouteRates.length} planned Gujarat connections with a clear pickup, destination and vehicle choice.`}
+        copy={`From the first city connection to a full-day road journey, explore ${routes.length} planned Gujarat connections with a clear pickup, destination and vehicle choice.`}
       />
       <section className="section">
         <div className="container-wide">
           <div className="section-header">
             <div>
-              <div className="section-kicker">{uniqueRouteRates.length} Gujarat journeys</div>
+              <div className="section-kicker">{routes.length} Gujarat journeys</div>
               <h2 className="section-title">Choose the road that fits your day.</h2>
             </div>
             <p className="section-intro">Airport departures, city connections and return journeys, each ready to open into its own fare guide.</p>
           </div>
           <div className="route-directory">
-            {uniqueRouteRates.map((route, index) => (
+            {routes.map((route, index) => (
               <Link
                 href={`/${routeRateSlug(route)}`}
                 className="destination-card"
@@ -1100,6 +1151,7 @@ function FAQ() {
 }
 
 function RouteRatesDirectory() {
+  const { routes } = useContext(RouteRateAccessContext);
   return (
     <>
       <PageHero
@@ -1111,13 +1163,13 @@ function RouteRatesDirectory() {
         <div className="container-wide">
           <div className="section-header">
             <div>
-              <div className="section-kicker">{uniqueRouteRates.length} route entries</div>
+              <div className="section-kicker">{routes.length} route entries</div>
               <h2 className="section-title">A clear fare for the road ahead.</h2>
             </div>
             <p className="section-intro">Choose a route to compare Sedan, Ertiga, Kia Carens and Innova Crysta prices for the exact pickup and drop.</p>
           </div>
           <div className="route-directory">
-            {uniqueRouteRates.map((route, index) => (
+            {routes.map((route, index) => (
               <Link
                 href={`/${routeRateSlug(route)}`}
                 className="destination-card"
@@ -1141,9 +1193,14 @@ function RouteRatesDirectory() {
 
 function RouteRatesPage() {
   const [location] = useLocation();
-  const slug = location.split('?')[0].replace(/\/$/, '').slice(1);
-  const route = uniqueRouteRates.find((item) => routeRateSlug(item) === slug) ?? uniqueRouteRates[0];
   const routeAccess = useContext(RouteRateAccessContext);
+  const slug = location.split('?')[0].replace(/\/$/, '').slice(1);
+  const baseRoute = routeAccess.routes.find((item) => routeRateSlug(item) === slug) ?? routeAccess.routes[0];
+  const unlockedRoute = routeAccess.unlockedRoute?.routeSlug === slug ? routeAccess.unlockedRoute : null;
+  const route = unlockedRoute && baseRoute
+    ? { ...baseRoute, kilometres: unlockedRoute.kilometres, rates: unlockedRoute.rates }
+    : baseRoute;
+  if (!route) return <NotFound />;
   const submitAccess = useSubmitRouteRateAccess();
   const hasRouteAccess = routeAccess.routeSlug === slug;
   const [accessFormOpen, setAccessFormOpen] = useState(false);
@@ -1185,9 +1242,12 @@ function RouteRatesPage() {
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
           setAccessMobile('');
-          routeAccess.grantAccess(routeRateSlug(route));
+          routeAccess.grantAccess(routeRateSlug(route), {
+            kilometres: result.kilometres,
+            rates: result.rates,
+          });
         },
         onError: () => setAccessError('We could not send your route request. Please try again.'),
       },
@@ -1215,6 +1275,11 @@ function RouteRatesPage() {
           </div>
         </div>
       </section>
+      {routeAccess.distanceError && (
+        <div className="container-wide route-distance-update-warning" role="status" data-testid="status-route-distance-refresh">
+          Current saved distance updates could not be loaded. The listed route information may be out of date.
+        </div>
+      )}
       <RouteMap key={slug} route={route} />
       {!hasRouteAccess ? (
         <section className="section route-rate-access-section" id="route-fare-access">
@@ -2105,8 +2170,19 @@ function Router() {
   );
 }
 
+function AppContent() {
+  const [location] = useLocation();
+  const path = location.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+
+  if (path === '/admin') {
+    return <AdminDashboard />;
+  }
+
+  return <Shell><Router /></Shell>;
+}
+
 function App({ ssrPath }: { ssrPath?: string } = {}) {
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')} ssrPath={ssrPath}><RouteRateAccessProvider><Shell><Router /></Shell></RouteRateAccessProvider></WouterRouter><Toaster /></TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')} ssrPath={ssrPath}><RouteRateAccessProvider><AppContent /></RouteRateAccessProvider></WouterRouter><Toaster /></TooltipProvider></QueryClientProvider>;
 }
 
 export default App;
