@@ -526,6 +526,7 @@
 .footer a { color:#61717a; font-size:11px; }
 .footer a:hover { color:#a77f22; }
 .footer .footer-nav-group p { max-width:220px; margin:9px 0 0; color:#7d8587; font-size:10px; line-height:1.55; }
+.footer .footer-nav-group [data-testid="link-footer-email"] { overflow-wrap:anywhere; }
 .footer-bottom { margin-top:27px; padding-top:15px; border-top:1px solid #e1ddd3; color:#879091; font:9px var(--app-font-mono); }
 .footer-bottom a { color:#8e6c23; font-size:inherit; }
 @media (max-width:900px) {
