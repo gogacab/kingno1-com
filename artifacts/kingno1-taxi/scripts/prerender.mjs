@@ -115,7 +115,40 @@ try {
     }
   }
 
+  const adminPath = "/admin";
+  const adminHtml = renderToString(createElement(App, { ssrPath: adminPath }));
+  const adminPageHtml = updateMetadata(
+    template.replace(rootPattern, `<div id="root">${adminHtml}</div>`),
+    adminPath,
+  )
+    .replace(/<meta name="robots" content="index,\s*follow"\s*\/?>/, '<meta name="robots" content="noindex, nofollow" />')
+    .replace(/<title>[^<]*<\/title>/, "<title>Private Route Desk | KINGNO1.COM</title>")
+    .replace(
+      /(<meta name="description" content=")[^"]*(")/,
+      '$1Private sign-in for the KINGNO1 route and fare dashboard.$2',
+    )
+    .replace(
+      /(<meta property="og:title" content=")[^"]*(")/,
+      "$1Private Route Desk | KINGNO1.COM$2",
+    )
+    .replace(
+      /(<meta property="og:description" content=")[^"]*(")/,
+      "$1Private sign-in for the KINGNO1 route and fare dashboard.$2",
+    )
+    .replace(
+      /(<meta name="twitter:title" content=")[^"]*(")/,
+      "$1Private Route Desk | KINGNO1.COM$2",
+    )
+    .replace(
+      /(<meta name="twitter:description" content=")[^"]*(")/,
+      "$1Private sign-in for the KINGNO1 route and fare dashboard.$2",
+    );
+  const adminOutputPath = path.join(publicDir, "admin", "index.html");
+  await mkdir(path.dirname(adminOutputPath), { recursive: true });
+  await writeFile(adminOutputPath, adminPageHtml);
+
   console.log(`Pre-rendered ${paths.length} sitemap pages.`);
+  console.log("Pre-rendered the private admin page outside the sitemap.");
 } finally {
   delete globalThis.window;
   await vite.close();
